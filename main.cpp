@@ -1,0 +1,80 @@
+#include "state.h"
+#include "wc_exceptions.h"
+#include <cassert>
+#include <iostream>
+#include <string>
+#include <string_view>
+
+using namespace std::string_literals;
+
+void get_flag_state(State &state, std::string_view flag, bool &isFlag);
+void print_help(std::string_view prog);
+
+int main(int argc, char *argv[]) {
+  State state{};     // Default state
+  bool isFlag{true}; // End of flags check
+  try {
+    for (int i{0}; i < argc; ++i) {
+      if (isFlag && argv[i][0] == '-') {
+        get_flag_state(state, argv[i], isFlag);
+      }
+    }
+    if ((state & State::HELP) == State::HELP) {
+      print_help(argv[0]);
+      return 0;
+    }
+  } catch (const InvalidFlagException &ex) {
+    std::cerr << argv[0] << ": " << ex.what() << "\n";
+    std::cerr << "Try '" << argv[0] << " --help' for more information." << "\n";
+    return 1;
+  }
+
+  return 0;
+}
+
+void get_flag_state(State &state, std::string_view flag, bool &isFlag) {
+  if (flag.length() > 1 && flag[0] == '-') {
+    if (flag == "--") { // End flags detection
+      isFlag = false;
+      return;
+    }
+    if (flag[1] == '-') { // Single word flags
+      if (flag == "--help") {
+        state |= State::HELP;
+        return;
+      }
+      throw getInvalidFlagException(flag);
+    } else {
+      for (char f : static_cast<std::string>(
+               flag.begin() + 1)) { // Multiple single letter flag detection
+        switch (f) {
+        case 'h':
+          state |= State::HELP;
+          break;
+        default:
+          throw getInvalidFlagException(f);
+        }
+      }
+    }
+  }
+  // TODO: add skip arg to skip the value of flag
+}
+
+void print_help(std::string_view prog) {
+  std::cout << "Usage: " << prog << " [OPTION]... [FILE]..." << "\n";
+  std::cout << "  or:  " << prog << " [OPTION]... --files0-from=F" << "\n";
+  std::cout << "Print newline, word, and byte counts for each FILE, and a "
+               "total line if\n";
+  std::cout << "more than one FILE is specified.  A word is a nonempty "
+               "sequence of non white\n";
+  std::cout << "space delimited by white space characters or by start or end "
+               "of input.\n\n";
+  std::cout << "With no FILE, or when FILE is -, read standard input.\n\n";
+  std::cout << "The options below may be used to select which counts are "
+               "printed, always in\n";
+  std::cout << "the following order: newline, word, character, byte, maximum "
+               "line length.\n";
+
+  std::cout << "  -h, --help\n";
+  std::cout << "         display this help and exit";
+}
