@@ -1,4 +1,5 @@
 #include "state.h"
+#include "wc_details.h"
 #include "wc_exceptions.h"
 #include <cassert>
 #include <iostream>
@@ -13,20 +14,25 @@ void print_help(std::string_view prog);
 int main(int argc, char *argv[]) {
   State state{};     // Default state
   bool isFlag{true}; // End of flags check
-  try {
-    for (int i{0}; i < argc; ++i) {
-      if (isFlag && argv[i][0] == '-') {
+  for (int i{0}; i < argc; ++i) {
+    try {
+      if (isFlag && argv[i][0] == '-') { // Flags
         get_flag_state(state, argv[i], isFlag);
+      } else { // Files
+        FileDetails details{argv[i]};
       }
+    } catch (const InvalidFlagException &ex) {
+      std::cerr << argv[0] << ": " << ex.what() << "\n";
+      std::cerr << "Try '" << argv[0] << " --help' for more information."
+                << "\n";
+      return 1;
+    } catch (const CantOpenFileException &ex) {
+      std::cerr << argv[0] << ": " << ex.what() << "\n";
     }
-    if ((state & State::HELP) == State::HELP) {
-      print_help(argv[0]);
-      return 0;
-    }
-  } catch (const InvalidFlagException &ex) {
-    std::cerr << argv[0] << ": " << ex.what() << "\n";
-    std::cerr << "Try '" << argv[0] << " --help' for more information." << "\n";
-    return 1;
+  }
+  if ((state & State::HELP) == State::HELP) { // Print help
+    print_help(argv[0]);
+    return 0;
   }
 
   return 0;
