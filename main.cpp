@@ -2,7 +2,9 @@
 #include "wc_details.h"
 #include "wc_exceptions.h"
 #include <cassert>
+#include <cstring>
 #include <iostream>
+#include <iterator>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -18,7 +20,7 @@ int main(int argc, char *argv[]) {
   std::vector<std::string> files{}; // List of files
   for (int i{1}; i < argc; ++i) {
     try {
-      if (isFlag && argv[i][0] == '-') { // Flags
+      if (isFlag && std::strlen(argv[i]) > 1 && argv[i][0] == '-') { // Flags
         get_flag_state(state, argv[i], isFlag);
       } else { // Files
         files.emplace_back(argv[i]);
@@ -38,7 +40,15 @@ int main(int argc, char *argv[]) {
 
   for (auto file : files) { // Create details classes for each path
     try {
-      FileDetails details{file};
+      if (file == "-") { // Stdin
+        StdinDetails details{file};
+        details.getDetails();
+        std::cout << details.name() << ": " << details.bytes() << "\n";
+      } else { // Files
+        FileDetails details{file};
+        details.getDetails();
+        std::cout << details.name() << ": " << details.bytes() << "\n";
+      }
     } catch (const CantOpenFileException &ex) {
       std::cerr << argv[0] << ": " << ex.what() << "\n";
     }

@@ -3,6 +3,7 @@
 #include "wc_exceptions.h"
 #include <filesystem>
 #include <fstream>
+#include <iostream>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -34,7 +35,30 @@ public:
     }
   }
 
-public:
+  void getDetails() {
+    char buffer[4096];
+    while (m_file.read(buffer, 4096)) {
+      m_bytes += static_cast<unsigned long>(m_file.gcount());
+    }
+    // Residual bytes
+    m_bytes += static_cast<unsigned long>(m_file.gcount());
+  }
+
+private:
   std::ifstream m_file{};
+};
+
+class StdinDetails : public Details {
+public:
+  StdinDetails(std::string_view path) : Details{path} {}
+
+  void getDetails() {
+    char buffer[4096];
+    while (std::cin.read(buffer, 4096)) {
+      m_bytes += static_cast<unsigned long>(std::cin.gcount());
+    }
+    // Residual bytes
+    m_bytes += static_cast<unsigned long>(std::cin.gcount());
+  }
 };
 #endif // !WC_DETAILS_2026
