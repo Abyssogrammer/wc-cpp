@@ -5,6 +5,7 @@
 #include <iostream>
 #include <string>
 #include <string_view>
+#include <vector>
 
 using namespace std::string_literals;
 
@@ -12,27 +13,35 @@ void get_flag_state(State &state, std::string_view flag, bool &isFlag);
 void print_help(std::string_view prog);
 
 int main(int argc, char *argv[]) {
-  State state{};     // Default state
-  bool isFlag{true}; // End of flags check
-  for (int i{0}; i < argc; ++i) {
+  State state{};                    // Default state
+  bool isFlag{true};                // End of flags check
+  std::vector<std::string> files{}; // List of files
+  for (int i{1}; i < argc; ++i) {
     try {
       if (isFlag && argv[i][0] == '-') { // Flags
         get_flag_state(state, argv[i], isFlag);
       } else { // Files
-        FileDetails details{argv[i]};
+        files.emplace_back(argv[i]);
       }
     } catch (const InvalidFlagException &ex) {
       std::cerr << argv[0] << ": " << ex.what() << "\n";
       std::cerr << "Try '" << argv[0] << " --help' for more information."
                 << "\n";
       return 1;
-    } catch (const CantOpenFileException &ex) {
-      std::cerr << argv[0] << ": " << ex.what() << "\n";
     }
   }
+
   if ((state & State::HELP) == State::HELP) { // Print help
     print_help(argv[0]);
     return 0;
+  }
+
+  for (auto file : files) { // Create details classes for each path
+    try {
+      FileDetails details{file};
+    } catch (const CantOpenFileException &ex) {
+      std::cerr << argv[0] << ": " << ex.what() << "\n";
+    }
   }
 
   return 0;
