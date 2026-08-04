@@ -44,12 +44,14 @@ int main(int argc, char *argv[]) {
         StdinDetails details{file};
         details.getDetails();
         std::cout << details.name() << ": " << details.bytes() << ", "
-                  << details.chars() << ", " << details.lines() << "\n";
+                  << details.chars() << ", " << details.lines() << ", "
+                  << details.width() << "\n";
       } else { // Files
         FileDetails details{file};
         details.getDetails();
         std::cout << details.name() << ": " << details.bytes() << ", "
-                  << details.chars() << ", " << details.lines() << "\n";
+                  << details.chars() << ", " << details.lines() << ", "
+                  << details.width() << "\n";
       }
     } catch (const CantOpenFileException &ex) {
       std::cerr << argv[0] << ": " << ex.what() << "\n";

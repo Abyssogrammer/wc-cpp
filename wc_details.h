@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
+#include <ios>
 #include <iostream>
 #include <string>
 #include <string_view>
@@ -17,13 +18,20 @@ public:
   unsigned long bytes() const { return m_bytes; }
   unsigned long chars() const { return m_chars; }
   unsigned long lines() const { return m_lines; }
+  unsigned long width() const { return m_width; }
+  friend void updateDetails(Details &details, unsigned char *buffer,
+                            unsigned long &lineWidth, std::streamsize size);
 
 protected:
   std::string m_name{};
   unsigned long m_bytes{};
   unsigned long m_chars{};
   unsigned long m_lines{};
+  unsigned long m_width{};
 };
+
+void updateDetails(Details &details, unsigned char *buffer,
+                   unsigned long &lineWidth, std::streamsize size);
 
 class FileDetails : public Details {
 public:
@@ -43,29 +51,12 @@ public:
 
   void getDetails() { // TODO: add character counting
     unsigned char buffer[m_bufferSize];
+    unsigned long lineWidth{};
     while (m_file.read(reinterpret_cast<char *>(buffer), m_bufferSize)) {
-      m_bytes += static_cast<unsigned long>(m_file.gcount());
-      for (int i{0}; i < m_file.gcount(); ++i) {
-        if ((buffer[i] & 0xC0) != 0x80) {
-          ++m_chars;
-          switch (buffer[i]) {
-          case '\n':
-            m_lines++;
-          }
-        }
-      }
+      updateDetails(*this, buffer, lineWidth, m_file.gcount());
     }
     // Residual bytes
-    m_bytes += static_cast<unsigned long>(m_file.gcount());
-    for (int i{0}; i < m_file.gcount(); ++i) {
-      if ((buffer[i] & 0xC0) != 0x80) {
-        ++m_chars;
-        switch (buffer[i]) {
-        case '\n':
-          m_lines++;
-        }
-      }
-    }
+    updateDetails(*this, buffer, lineWidth, m_file.gcount());
   }
 
 private:
@@ -77,30 +68,13 @@ public:
   StdinDetails(std::string_view path) : Details{path} {}
 
   void getDetails() {
-    char buffer[m_bufferSize];
-    while (std::cin.read(buffer, m_bufferSize)) {
-      m_bytes += static_cast<unsigned long>(std::cin.gcount());
-      for (int i{0}; i < std::cin.gcount(); ++i) {
-        if ((buffer[i] & 0xC0) != 0x80) {
-          switch (buffer[i]) {
-          case '\n':
-            m_lines++;
-          }
-          ++m_chars;
-        }
-      }
+    unsigned char buffer[m_bufferSize];
+    unsigned long lineWidth{};
+    while (std::cin.read(reinterpret_cast<char *>(buffer), m_bufferSize)) {
+      updateDetails(*this, buffer, lineWidth, std::cin.gcount());
     }
     // Residual bytes
-    m_bytes += static_cast<unsigned long>(std::cin.gcount());
-    for (int i{0}; i < std::cin.gcount(); ++i) {
-      if ((buffer[i] & 0xC0) != 0x80) {
-        switch (buffer[i]) {
-        case '\n':
-          m_lines++;
-        }
-        ++m_chars;
-      }
-    }
+    updateDetails(*this, buffer, lineWidth, std::cin.gcount());
   }
 };
 #endif // !WC_DETAILS_2026
