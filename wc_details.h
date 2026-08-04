@@ -33,6 +33,8 @@ protected:
 void updateDetails(Details &details, unsigned char *buffer,
                    unsigned long &lineWidth, std::streamsize size);
 
+// Details for file streams
+
 class FileDetails : public Details {
 public:
   FileDetails(std::string_view path)
@@ -49,32 +51,39 @@ public:
     }
   }
 
-  void getDetails() { // TODO: add character counting
-    unsigned char buffer[m_bufferSize];
-    unsigned long lineWidth{};
-    while (m_file.read(reinterpret_cast<char *>(buffer), m_bufferSize)) {
-      updateDetails(*this, buffer, lineWidth, m_file.gcount());
-    }
-    // Residual bytes
-    updateDetails(*this, buffer, lineWidth, m_file.gcount());
-  }
+  void getDetails();
 
 private:
   std::ifstream m_file{};
 };
 
+void inline FileDetails::getDetails() {
+  unsigned char buffer[m_bufferSize];
+  unsigned long lineWidth{};
+  while (m_file.read(reinterpret_cast<char *>(buffer), m_bufferSize)) {
+    updateDetails(*this, buffer, lineWidth, m_file.gcount());
+  }
+  // Residual bytes
+  updateDetails(*this, buffer, lineWidth, m_file.gcount());
+}
+
+// Details for stdin streams
+
 class StdinDetails : public Details {
 public:
   StdinDetails(std::string_view path) : Details{path} {}
 
-  void getDetails() {
-    unsigned char buffer[m_bufferSize];
-    unsigned long lineWidth{};
-    while (std::cin.read(reinterpret_cast<char *>(buffer), m_bufferSize)) {
-      updateDetails(*this, buffer, lineWidth, std::cin.gcount());
-    }
-    // Residual bytes
+  void getDetails();
+};
+
+void inline StdinDetails::getDetails() {
+  unsigned char buffer[m_bufferSize];
+  unsigned long lineWidth{};
+  while (std::cin.read(reinterpret_cast<char *>(buffer), m_bufferSize)) {
     updateDetails(*this, buffer, lineWidth, std::cin.gcount());
   }
-};
+  // Residual bytes
+  updateDetails(*this, buffer, lineWidth, std::cin.gcount());
+}
+
 #endif // !WC_DETAILS_2026
