@@ -19,8 +19,10 @@ public:
   unsigned long chars() const { return m_chars; }
   unsigned long lines() const { return m_lines; }
   unsigned long width() const { return m_width; }
-  friend void updateDetails(Details &details, unsigned char *buffer,
-                            unsigned long &lineWidth, std::streamsize size);
+  unsigned long words() const { return m_words; }
+  friend void updateDetails(Details &details, std::streamsize size,
+                            unsigned char *buffer, unsigned long &lineWidth,
+                            bool &isWord);
 
 protected:
   std::string m_name{};
@@ -28,10 +30,12 @@ protected:
   unsigned long m_chars{};
   unsigned long m_lines{};
   unsigned long m_width{};
+  unsigned long m_words{};
 };
 
-void updateDetails(Details &details, unsigned char *buffer,
-                   unsigned long &lineWidth, std::streamsize size);
+void updateDetails(Details &details, std::streamsize size,
+                   unsigned char *buffer, unsigned long &lineWidth,
+                   bool &isWord);
 
 // Details for file streams
 
@@ -60,11 +64,15 @@ private:
 void inline FileDetails::getDetails() {
   unsigned char buffer[m_bufferSize];
   unsigned long lineWidth{};
+  bool isWord{false};
   while (m_file.read(reinterpret_cast<char *>(buffer), m_bufferSize)) {
-    updateDetails(*this, buffer, lineWidth, m_file.gcount());
+    updateDetails(*this, m_file.gcount(), buffer, lineWidth, isWord);
   }
   // Residual bytes
-  updateDetails(*this, buffer, lineWidth, m_file.gcount());
+  updateDetails(*this, m_file.gcount(), buffer, lineWidth, isWord);
+  if (isWord) { // Last word in the buffer
+    m_words++;
+  }
 }
 
 // Details for stdin streams
@@ -79,11 +87,15 @@ public:
 void inline StdinDetails::getDetails() {
   unsigned char buffer[m_bufferSize];
   unsigned long lineWidth{};
+  bool isWord{false};
   while (std::cin.read(reinterpret_cast<char *>(buffer), m_bufferSize)) {
-    updateDetails(*this, buffer, lineWidth, std::cin.gcount());
+    updateDetails(*this, std::cin.gcount(), buffer, lineWidth, isWord);
   }
   // Residual bytes
-  updateDetails(*this, buffer, lineWidth, std::cin.gcount());
+  updateDetails(*this, std::cin.gcount(), buffer, lineWidth, isWord);
+  if (isWord) { // Last word in the buffer
+    m_words++;
+  }
 }
 
 #endif // !WC_DETAILS_2026
