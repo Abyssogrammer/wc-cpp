@@ -12,14 +12,18 @@
 
 class Details {
 public:
+  enum State { OK, ISDIR, NOTEXIST, ERR };
   constexpr static int m_bufferSize{4096};
-  Details(std::string_view name) : m_name{name} {}
+  Details(std::string_view name) : m_name{name}, m_state{OK} {}
+  virtual ~Details() = default;
   std::string_view name() const { return m_name; }
   unsigned long bytes() const { return m_bytes; }
   unsigned long chars() const { return m_chars; }
   unsigned long lines() const { return m_lines; }
   unsigned long width() const { return m_width; }
   unsigned long words() const { return m_words; }
+  int state() const { return m_state; }
+  virtual void getDetails() = 0;
   friend void updateDetails(Details &details, std::streamsize size,
                             unsigned char *buffer, unsigned long &lineWidth,
                             bool &isWord);
@@ -31,6 +35,7 @@ protected:
   unsigned long m_lines{};
   unsigned long m_width{};
   unsigned long m_words{};
+  State m_state{OK};
 };
 
 void updateDetails(Details &details, std::streamsize size,
@@ -45,17 +50,20 @@ public:
       : Details{path}, m_file{static_cast<std::string>(path)} {
     std::error_code ec;
     if (!std::filesystem::exists(path, ec)) {
-      throw getNoSuchFileException(path);
+      m_state = NOTEXIST;
+      return;
     }
     if (std::filesystem::is_directory(path, ec)) {
-      throw getIsDirException(path);
+      m_state = ISDIR;
+      return;
     }
     if (!m_file) {
-      throw getFileAccessException(path);
+      m_state = ERR;
+      return;
     }
   }
 
-  void getDetails();
+  void getDetails() override;
 
 private:
   std::ifstream m_file{};
@@ -81,7 +89,7 @@ class StdinDetails : public Details {
 public:
   StdinDetails(std::string_view path) : Details{path} {}
 
-  void getDetails();
+  void getDetails() override;
 };
 
 void inline StdinDetails::getDetails() {

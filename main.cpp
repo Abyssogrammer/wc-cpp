@@ -4,25 +4,28 @@
 #include <cassert>
 #include <cstring>
 #include <iostream>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
-
-using namespace std::string_literals;
 
 void get_flag_state(State &state, std::string_view flag, bool &isFlag);
 void print_help(std::string_view prog);
 
 int main(int argc, char *argv[]) {
-  State state{};                    // Default state
-  bool isFlag{true};                // End of flags check
-  std::vector<std::string> files{}; // List of files
+  State state{};                                       // Default state
+  bool isFlag{true};                                   // End of flags check
+  std::vector<std::unique_ptr<Details>> detailsList{}; // List of files
   for (int i{1}; i < argc; ++i) {
     try {
       if (isFlag && std::strlen(argv[i]) > 1 && argv[i][0] == '-') { // Flags
         get_flag_state(state, argv[i], isFlag);
-      } else { // Files
-        files.emplace_back(argv[i]);
+      } else {                                                // Files
+        if (std::strlen(argv[i]) == 1 && argv[i][0] == '-') { // Stdin
+          detailsList.emplace_back(std::make_unique<StdinDetails>(argv[i]));
+        } else { // Files
+          detailsList.emplace_back(std::make_unique<FileDetails>(argv[i]));
+        }
       }
     } catch (const InvalidFlagException &ex) {
       std::cerr << argv[0] << ": " << ex.what() << "\n";
@@ -37,24 +40,32 @@ int main(int argc, char *argv[]) {
     return 0;
   }
 
-  // TODO: create a details list
-  for (auto file : files) { // Create details classes for each path
+  // No file specified
+  // TODO: add reporting
+  if (detailsList.size() == 0) {
+    StdinDetails details{""};
+    details.getDetails();
+    return 0;
+  }
+
+  // File(s) specified
+  // TODO: add reporting
+  for (auto &details : detailsList) {
     try {
-      if (file == "-") { // Stdin
-        StdinDetails details{file};
-        details.getDetails();
-        std::cout << details.name() << ": " << details.bytes() << ", "
-                  << details.chars() << ", " << details.lines() << ", "
-                  << details.words() << details.width() << "\n";
-      } else { // Files
-        FileDetails details{file};
-        details.getDetails();
-        std::cout << details.name() << ": " << details.bytes() << ", "
-                  << details.chars() << ", " << details.lines() << ", "
-                  << details.words() << ", " << details.width() << "\n";
+      switch (details->state()) {
+      case Details::NOTEXIST:
+        throw getNoSuchFileException(details->name());
+        break;
+      case Details::ISDIR:
+        throw getIsDirException(details->name());
+        break;
+      case Details::ERR:
+        throw getFileAccessException(details->name());
+        break;
       }
-    } catch (const CantOpenFileException &ex) {
-      std::cerr << argv[0] << ": " << ex.what() << "\n";
+      details->getDetails(); // Process the file
+    } catch (const CantOpenFileException &excp) {
+      std::cerr << argv[0] << ": " << excp.what() << "\n";
     }
   }
   return 0;
