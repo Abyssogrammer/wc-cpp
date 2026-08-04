@@ -4,7 +4,6 @@
 #include <cassert>
 #include <cstring>
 #include <iostream>
-#include <iterator>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -43,11 +42,13 @@ int main(int argc, char *argv[]) {
       if (file == "-") { // Stdin
         StdinDetails details{file};
         details.getDetails();
-        std::cout << details.name() << ": " << details.bytes() << "\n";
+        std::cout << details.name() << ": " << details.bytes() << ", "
+                  << details.chars() << "\n";
       } else { // Files
         FileDetails details{file};
         details.getDetails();
-        std::cout << details.name() << ": " << details.bytes() << "\n";
+        std::cout << details.name() << ": " << details.bytes() << ", "
+                  << details.chars() << "\n";
       }
     } catch (const CantOpenFileException &ex) {
       std::cerr << argv[0] << ": " << ex.what() << "\n";

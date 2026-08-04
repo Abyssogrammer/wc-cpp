@@ -1,6 +1,7 @@
 #ifndef WC_DETAILS_2026
 #define WC_DETAILS_2026
 #include "wc_exceptions.h"
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -10,13 +11,16 @@
 
 class Details {
 public:
+  constexpr static int m_bufferSize{4096};
   Details(std::string_view name) : m_name{name} {}
   std::string_view name() const { return m_name; }
   unsigned long bytes() const { return m_bytes; }
+  unsigned long chars() const { return m_chars; }
 
 protected:
   std::string m_name{};
   unsigned long m_bytes{};
+  unsigned long m_chars{};
 };
 
 class FileDetails : public Details {
@@ -35,13 +39,21 @@ public:
     }
   }
 
-  void getDetails() {
-    char buffer[4096];
-    while (m_file.read(buffer, 4096)) {
+  void getDetails() { // TODO: add character counting
+    unsigned char buffer[m_bufferSize];
+    while (m_file.read(reinterpret_cast<char *>(buffer), m_bufferSize)) {
       m_bytes += static_cast<unsigned long>(m_file.gcount());
+      for (int i{0}; i < m_file.gcount(); ++i) {
+        if ((buffer[i] & 0xC0) != 0x80)
+          ++m_chars;
+      }
     }
     // Residual bytes
     m_bytes += static_cast<unsigned long>(m_file.gcount());
+    for (int i{0}; i < m_file.gcount(); ++i) {
+      if ((buffer[i] & 0xC0) != 0x80)
+        ++m_chars;
+    }
   }
 
 private:
@@ -53,12 +65,20 @@ public:
   StdinDetails(std::string_view path) : Details{path} {}
 
   void getDetails() {
-    char buffer[4096];
-    while (std::cin.read(buffer, 4096)) {
+    char buffer[m_bufferSize];
+    while (std::cin.read(buffer, m_bufferSize)) {
       m_bytes += static_cast<unsigned long>(std::cin.gcount());
+      for (int i{0}; i < std::cin.gcount(); ++i) {
+        if ((buffer[i] & 0xC0) != 0x80)
+          ++m_chars;
+      }
     }
     // Residual bytes
     m_bytes += static_cast<unsigned long>(std::cin.gcount());
+    for (int i{0}; i < std::cin.gcount(); ++i) {
+      if ((buffer[i] & 0xC0) != 0x80)
+        ++m_chars;
+    }
   }
 };
 #endif // !WC_DETAILS_2026
