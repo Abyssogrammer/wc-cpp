@@ -16,11 +16,13 @@ public:
   std::string_view name() const { return m_name; }
   unsigned long bytes() const { return m_bytes; }
   unsigned long chars() const { return m_chars; }
+  unsigned long lines() const { return m_lines; }
 
 protected:
   std::string m_name{};
   unsigned long m_bytes{};
   unsigned long m_chars{};
+  unsigned long m_lines{};
 };
 
 class FileDetails : public Details {
@@ -44,15 +46,25 @@ public:
     while (m_file.read(reinterpret_cast<char *>(buffer), m_bufferSize)) {
       m_bytes += static_cast<unsigned long>(m_file.gcount());
       for (int i{0}; i < m_file.gcount(); ++i) {
-        if ((buffer[i] & 0xC0) != 0x80)
+        if ((buffer[i] & 0xC0) != 0x80) {
           ++m_chars;
+          switch (buffer[i]) {
+          case '\n':
+            m_lines++;
+          }
+        }
       }
     }
     // Residual bytes
     m_bytes += static_cast<unsigned long>(m_file.gcount());
     for (int i{0}; i < m_file.gcount(); ++i) {
-      if ((buffer[i] & 0xC0) != 0x80)
+      if ((buffer[i] & 0xC0) != 0x80) {
         ++m_chars;
+        switch (buffer[i]) {
+        case '\n':
+          m_lines++;
+        }
+      }
     }
   }
 
@@ -69,15 +81,25 @@ public:
     while (std::cin.read(buffer, m_bufferSize)) {
       m_bytes += static_cast<unsigned long>(std::cin.gcount());
       for (int i{0}; i < std::cin.gcount(); ++i) {
-        if ((buffer[i] & 0xC0) != 0x80)
+        if ((buffer[i] & 0xC0) != 0x80) {
+          switch (buffer[i]) {
+          case '\n':
+            m_lines++;
+          }
           ++m_chars;
+        }
       }
     }
     // Residual bytes
     m_bytes += static_cast<unsigned long>(std::cin.gcount());
     for (int i{0}; i < std::cin.gcount(); ++i) {
-      if ((buffer[i] & 0xC0) != 0x80)
+      if ((buffer[i] & 0xC0) != 0x80) {
+        switch (buffer[i]) {
+        case '\n':
+          m_lines++;
+        }
         ++m_chars;
+      }
     }
   }
 };

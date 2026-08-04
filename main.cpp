@@ -37,24 +37,24 @@ int main(int argc, char *argv[]) {
     return 0;
   }
 
+  // TODO: create a details list
   for (auto file : files) { // Create details classes for each path
     try {
       if (file == "-") { // Stdin
         StdinDetails details{file};
         details.getDetails();
         std::cout << details.name() << ": " << details.bytes() << ", "
-                  << details.chars() << "\n";
+                  << details.chars() << ", " << details.lines() << "\n";
       } else { // Files
         FileDetails details{file};
         details.getDetails();
         std::cout << details.name() << ": " << details.bytes() << ", "
-                  << details.chars() << "\n";
+                  << details.chars() << ", " << details.lines() << "\n";
       }
     } catch (const CantOpenFileException &ex) {
       std::cerr << argv[0] << ": " << ex.what() << "\n";
     }
   }
-
   return 0;
 }
 
