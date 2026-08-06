@@ -6,6 +6,10 @@ enum class State {
   ERR = 1,
   HELP = 2,
   BYTES = 4,
+  CHARS = 8,
+  WORDS = 16,
+  LINES = 32,
+  WIDTH = 64
 };
 
 State operator|(State &a, const State &b);
