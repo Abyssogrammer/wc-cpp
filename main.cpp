@@ -11,6 +11,7 @@
 
 void get_flag_state(State &state, std::string_view flag, bool &isFlag);
 void print_help(std::string_view prog);
+void reportDetails(const Details *details, State state);
 
 int main(int argc, char *argv[]) {
   State state{};                                       // Default state
@@ -41,15 +42,14 @@ int main(int argc, char *argv[]) {
   }
 
   // No file specified
-  // TODO: add reporting
   if (detailsList.size() == 0) {
     StdinDetails details{""};
     details.getDetails();
+    reportDetails(&details, state);
     return 0;
   }
 
   // File(s) specified
-  // TODO: add reporting
   for (auto &details : detailsList) {
     try {
       switch (details->state()) {
@@ -64,6 +64,7 @@ int main(int argc, char *argv[]) {
         break;
       }
       details->getDetails(); // Process the file
+      reportDetails(details.get(), state);
     } catch (const CantOpenFileException &excp) {
       std::cerr << argv[0] << ": " << excp.what() << "\n";
     }
@@ -82,6 +83,26 @@ void get_flag_state(State &state, std::string_view flag, bool &isFlag) {
         state |= State::HELP;
         return;
       }
+      if (flag == "--lines") {
+        state |= State::LINES;
+        return;
+      }
+      if (flag == "--words") {
+        state |= State::WORDS;
+        return;
+      }
+      if (flag == "--bytes") {
+        state |= State::BYTES;
+        return;
+      }
+      if (flag == "--chars") {
+        state |= State::CHARS;
+        return;
+      }
+      if (flag == "--max-line-length") {
+        state |= State::WIDTH;
+        return;
+      }
       throw getInvalidFlagException(flag);
     } else {
       for (char f : static_cast<std::string>(
@@ -90,13 +111,27 @@ void get_flag_state(State &state, std::string_view flag, bool &isFlag) {
         case 'h':
           state |= State::HELP;
           break;
+        case 'c':
+          state |= State::BYTES;
+          break;
+        case 'm':
+          state |= State::CHARS;
+          break;
+        case 'l':
+          state |= State::LINES;
+          break;
+        case 'L':
+          state |= State::WIDTH;
+          break;
+        case 'w':
+          state |= State::WORDS;
+          break;
         default:
           throw getInvalidFlagException(f);
         }
       }
     }
   }
-  // TODO: add skip arg to skip the value of flag
 }
 
 void print_help(std::string_view prog) {
@@ -116,4 +151,26 @@ void print_help(std::string_view prog) {
 
   std::cout << "  -h, --help\n";
   std::cout << "         display this help and exit";
+}
+
+void reportDetails(const Details *details, State state) {
+  if (state == State::DEFAULT) {
+    state = State::LINES | State::WORDS | State::BYTES;
+  }
+  if (static_cast<int>(state & State::LINES)) {
+    std::cout << details->lines() << " ";
+  }
+  if (static_cast<int>(state & State::WORDS)) {
+    std::cout << details->words() << " ";
+  }
+  if (static_cast<int>(state & State::CHARS)) {
+    std::cout << details->chars() << " ";
+  }
+  if (static_cast<int>(state & State::BYTES)) {
+    std::cout << details->bytes() << " ";
+  }
+  if (static_cast<int>(state & State::WIDTH)) {
+    std::cout << details->width() << " ";
+  }
+  std::cout << details->name() << "\n";
 }

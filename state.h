@@ -12,8 +12,8 @@ enum class State {
   WIDTH = 64
 };
 
-State operator|(State &a, const State &b);
-State operator&(State &a, const State &b);
+State operator|(const State &a, const State &b);
+State operator&(const State &a, const State &b);
 
 State &operator|=(State &a, const State &b);
 #endif // !STATE_WC_2026
